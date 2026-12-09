@@ -45,8 +45,8 @@ public class SyncJob extends JobService {
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPersisted(periodic);
         if(periodic) b.setPeriodic(15*60*1000L);
-        else b.setMinimumLatency(delay).setOverrideDeadline(60*1000L);
-        js.schedule(b.build());
+        else b.setMinimumLatency(delay);
+        try { js.schedule(b.build()); } catch (RuntimeException e) { android.util.Log.e("MissYou", "Job scheduling failed", e); }
     }
     static void runNow(Context context,Runnable finished) {
         Context app=context.getApplicationContext();
