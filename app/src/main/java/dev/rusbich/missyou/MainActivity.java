@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
             MissWidget.refresh(this);
             SyncJob.schedulePeriodic(this);
             message.setText("Ключ сохранён. Обновляю счётчики…");
-            SyncJob.runNow(this, () -> runOnUiThread(() -> message.setText("Запрос выполнен. Проверь виджет.")));
+            SyncJob.runNow(this, () -> runOnUiThread(() -> message.setText(SyncJob.status+"\nОтправлено: "+Store.sent(this)+" / Получено: "+Store.received(this))));
         });
         setContentView(layout);
         SyncJob.schedulePeriodic(this);
