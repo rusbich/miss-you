@@ -24,6 +24,7 @@ public class SyncJob extends JobService {
     private static final Object lock=new Object();
     private static Runnable delayed;
     private static boolean busy=false;
+    static volatile String status="Нет подключения";
 
     static void debounce(Context c) {
         Context app=c.getApplicationContext();
@@ -63,7 +64,8 @@ public class SyncJob extends JobService {
     }
     private static void sync(Context c) {
         String key=Store.key(c);
-        if(key.isEmpty()) return;
+        if(key.isEmpty()) { status="Введите API_KEY"; return; }
+        status="Подключено";
         int n=Store.pending(c);
         if(n>0) {
             // Cloudflare Worker limits batches to 10,000.
@@ -72,12 +74,12 @@ public class SyncJob extends JobService {
                 JSONObject payload=new JSONObject().put("amount",amount);
                 JSONObject result=call("/miss?id="+Store.USER_ID,"POST",payload,key);
                 if(result.optBoolean("success",false)) Store.confirmed(c,amount);
-            } catch(Exception ignored) { /* keep hearts for a later retry */ }
+            } catch(Exception e) { status="Ошибка отправки: "+e.getClass().getSimpleName()+" "+e.getMessage(); }
         }
         try {
             JSONObject result=call("/stats?id="+Store.USER_ID,"GET",null,key);
             Store.stats(c,result.getInt("sent"),result.getInt("received"));
-        } catch(Exception ignored) { }
+        } catch(Exception e) { status="Ошибка API: "+e.getClass().getSimpleName()+" "+e.getMessage(); }
         MissWidget.refresh(c);
     }
     private static JSONObject call(String path,String method,JSONObject body,String key) throws Exception {
@@ -97,9 +99,15 @@ public class SyncJob extends JobService {
             if(conn.getResponseCode()<200 || conn.getResponseCode()>=300)
                 throw new IllegalStateException("HTTP "+conn.getResponseCode());
             try(InputStream in=conn.getInputStream()) {
-                return new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8));
+                return new JSONObject(new String(readBytes(in),StandardCharsets.UTF_8));
             }
         } finally { conn.disconnect(); }
+    }
+    private static byte[] readBytes(InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+        byte[] buf=new byte[4096]; int n;
+        while((n=in.read(buf))!=-1) out.write(buf,0,n);
+        return out.toByteArray();
     }
     @Override public boolean onStartJob(JobParameters params) {
         runNow(this,() -> jobFinished(params,false));
