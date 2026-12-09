@@ -14,6 +14,7 @@ public class MissWidget extends AppWidgetProvider {
         super.onReceive(context,intent);
         if (TAP.equals(intent.getAction())) {
             Store.tap(context);
+            SyncJob.widgetStatus="";
             refresh(context);
             SyncJob.debounce(context);
         }
@@ -31,7 +32,7 @@ public class MissWidget extends AppWidgetProvider {
             view.setTextViewText(R.id.sent,String.valueOf(Store.sent(context)+Store.pending(context)));
             view.setTextViewText(R.id.received,String.valueOf(Store.received(context)));
             int n=Store.pending(context);
-            view.setTextViewText(R.id.status,n>0?"+"+n+" ♥ ожидают отправки":"Скучаю по тебе");
+            view.setTextViewText(R.id.status,!SyncJob.widgetStatus.isEmpty()?SyncJob.widgetStatus:(n>0?"♥ × "+n+" · отправка через 5 сек.":"Скучаю по тебе"));
             Intent intent=new Intent(context,MissWidget.class).setAction(TAP);
             PendingIntent tap=PendingIntent.getBroadcast(context,0,intent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
