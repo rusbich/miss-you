@@ -16,7 +16,7 @@ final class Store {
     static synchronized int pending(Context c) { return p(c).getInt("pending", 0); }
     static synchronized void tap(Context c) {
         SharedPreferences s=p(c);
-        s.edit().putInt("pending", Math.min(1000000, s.getInt("pending",0)+1)).apply();
+        s.edit().putLong("lastTap",System.currentTimeMillis()).putInt("pending", Math.min(1000000, s.getInt("pending",0)+1)).apply();
     }
     static synchronized void confirmed(Context c, int amount) {
         SharedPreferences s=p(c);
@@ -29,5 +29,6 @@ final class Store {
     static synchronized void stats(Context c,int sent,int received) {
         p(c).edit().putInt("sent",sent).putInt("received",received).apply();
     }
+    static synchronized long lastTap(Context c) { return p(c).getLong("lastTap",0); }
     private Store() {}
 }
