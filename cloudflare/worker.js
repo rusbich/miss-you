@@ -10,6 +10,18 @@ export default {
  if(request.method==="GET"&&path==="/ios/")return new Response(HTML,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
  if(request.method==="GET"&&path==="/ios/manifest.json")return new Response(MANIFEST,{headers:{"Content-Type":"application/manifest+json"}});
  if(request.method==="GET"&&path==="/ios/icon.svg")return new Response(ICON,{headers:{"Content-Type":"image/svg+xml"}});
+ if(path==="/telegram"&&request.method==="POST"){
+ if(!env.WEBHOOK_SECRET||request.headers.get("X-Telegram-Bot-Api-Secret-Token")!==env.WEBHOOK_SECRET)return new Response("Unauthorized",{status:401});
+ let update;try{update=await request.json();}catch{return new Response("Invalid JSON",{status:400});}
+ const m=update.message,uid=String(m?.from?.id??"");
+ if(m?.chat?.type==="private"&&Object.hasOwn(PARTNERS,uid)&&m.text?.trim()==="."){
+ const rows=await env.DB.prepare("SELECT id,count FROM users WHERE id IN (?,?)").bind(uid,PARTNERS[uid]).all();
+ const counts=Object.fromEntries(rows.results.map(r=>[r.id,r.count]));
+ const sent=counts[uid]??0,received=counts[PARTNERS[uid]]??0;
+ await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:m.chat.id,text:`Miss You ❤️\n\nТы скучал(а): ${sent}\nПо тебе скучали: ${received}\n\nВместе: ${sent+received} сердечек ❤️`})});
+ }
+ return new Response("OK");
+ }
  if(!env.API_KEY||request.headers.get("Authorization")!==`Bearer ${env.API_KEY}`)return new Response("Unauthorized",{status:401});
  const id=url.searchParams.get("id");
  if(!Object.hasOwn(PARTNERS,id))return new Response("Unknown user",{status:400});
