@@ -25,6 +25,7 @@ public class SyncJob extends JobService {
     private static Runnable delayed;
     private static boolean busy=false;
     static volatile String status="Нет подключения";
+    static volatile String widgetStatus="";
 
     static void debounce(Context c) {
         Context app=c.getApplicationContext();
@@ -64,17 +65,22 @@ public class SyncJob extends JobService {
     }
     private static void sync(Context c) {
         String key=Store.key(c);
-        if(key.isEmpty()) { status="Введите API_KEY"; return; }
+        if(key.isEmpty()) { status="Введите API_KEY"; widgetStatus=status; MissWidget.refresh(c); return; }
         status="Подключено";
         int n=Store.pending(c);
-        if(n>0) {
+        if(n>0 && System.currentTimeMillis()-Store.lastTap(c)>=5000) {
             // Cloudflare Worker limits batches to 10,000.
             int amount=Math.min(n,10000);
+            widgetStatus="Отправляем ♥ × "+amount;
+            MissWidget.refresh(c);
             try {
                 JSONObject payload=new JSONObject().put("amount",amount);
                 JSONObject result=call("/miss?id="+Store.USER_ID,"POST",payload,key);
-                if(result.optBoolean("success",false)) Store.confirmed(c,amount);
-            } catch(Exception e) { status="Ошибка отправки: "+e.getClass().getSimpleName()+" "+e.getMessage(); }
+                if(result.optBoolean("success",false)) {
+                    Store.confirmed(c,amount);
+                    widgetStatus=Store.pending(c)>0?"Ожидают отправки: "+Store.pending(c):"Отправлено ✓ × "+amount;
+                } else { widgetStatus="Ошибка отправки"; }
+            } catch(Exception e) { status="Ошибка отправки: "+e.getClass().getSimpleName()+" "+e.getMessage(); widgetStatus="Ожидает сети / ошибка API"; }
         }
         try {
             JSONObject result=call("/stats?id="+Store.USER_ID,"GET",null,key);
