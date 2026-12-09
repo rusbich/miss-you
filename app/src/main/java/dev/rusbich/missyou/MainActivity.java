@@ -36,9 +36,14 @@ public class MainActivity extends Activity {
         key.setHintTextColor(Color.LTGRAY);
         key.setInputType( android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD );
         layout.addView(key);
+        if(!Store.key(this).isEmpty()) key.setVisibility(android.view.View.GONE);
         Button save=new Button(this);
-        save.setText("Сохранить и обновить");
+        save.setText(Store.key(this).isEmpty()?"Сохранить и обновить":"Обновить счётчики");
         layout.addView(save);
+        Button change=new Button(this);
+        change.setText("Изменить API-ключ");
+        layout.addView(change);
+        change.setOnClickListener(v -> key.setVisibility(android.view.View.VISIBLE));
         message=new TextView(this);
         message.setTextColor(Color.WHITE);
         message.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -48,6 +53,8 @@ public class MainActivity extends Activity {
             String entered=key.getText().toString().trim();
             if (entered.isEmpty()) { message.setText("Укажи API_KEY"); return; }
             Store.setKey(this,entered);
+            key.setVisibility(android.view.View.GONE);
+            save.setText("Обновить счётчики");
             MissWidget.refresh(this);
             SyncJob.schedulePeriodic(this);
             message.setText("Ключ сохранён. Обновляю счётчики…");
