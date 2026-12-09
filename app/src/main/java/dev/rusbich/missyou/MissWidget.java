@@ -36,6 +36,9 @@ public class MissWidget extends AppWidgetProvider {
             PendingIntent tap=PendingIntent.getBroadcast(context,0,intent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             view.setOnClickPendingIntent(R.id.widget_root,tap);
+            view.setOnClickPendingIntent(R.id.sent,tap);
+            view.setOnClickPendingIntent(R.id.received,tap);
+            view.setOnClickPendingIntent(R.id.status,tap);
             manager.updateAppWidget(id,view);
         }
     }
